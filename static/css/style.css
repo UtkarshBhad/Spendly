@@ -16,6 +16,12 @@
     --accent-2-light: #fdf3e3;
     --danger: #c0392b;
     --danger-light: #fdecea;
+    --info: #35618c;
+    --info-light: #e9f0f7;
+    --plum: #7a4a6e;
+    --plum-light: #f4ebf2;
+    --teal: #1f6f6b;
+    --teal-light: #e6f2f1;
     --border: #e4e1da;
     --border-soft: #eeebe4;
 
@@ -52,6 +58,17 @@ body {
 }
 
 a { color: inherit; text-decoration: none; }
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* The footer is dark, so its focus ring needs a light colour. */
+.footer a:focus-visible { outline-color: var(--paper); }
 
 /* ------------------------------------------------------------------ */
 /* Navbar                                                              */
@@ -113,13 +130,15 @@ a { color: inherit; text-decoration: none; }
 
 .nav-cta:hover { background: var(--accent) !important; }
 
-.nav-user {
+.nav-links a.nav-user {
     max-width: 12rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--ink);
 }
+
+.nav-links a.nav-user:hover { color: var(--accent); }
 
 /* ------------------------------------------------------------------ */
 /* Main                                                                */
@@ -544,5 +563,6 @@ a { color: inherit; text-decoration: none; }
 
 @media (max-width: 600px) {
     .nav-links a:not(.nav-cta) { display: none; }
+    .nav-links a.nav-user { display: block; max-width: 8rem; }
     .hero { padding: 3rem 1rem 2rem; }
 }
