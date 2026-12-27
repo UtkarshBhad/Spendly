@@ -1,0 +1,27 @@
+{# One line icon per category, drawn on a 24x24 grid. Colour comes from CSS. #}
+{% macro category_icon(category) -%}
+<svg class="category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    {%- if category == "Food" %}
+    {# bowl with steam #}
+    <path d="M3 12h18a9 9 0 0 1-18 0Z"/><path d="M9 3c-1.200 1.500 1.200 3 0 5M15 3c-1.200 1.500 1.200 3 0 5"/>
+    {%- elif category == "Transport" %}
+    {# bus, front view #}
+    <rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 18v3M16 18v3M8.500 14.500h.01M15.500 14.500h.01"/>
+    {%- elif category == "Bills" %}
+    {# receipt #}
+    <path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 12h6"/>
+    {%- elif category == "Health" %}
+    {# heart with a plus #}
+    <path d="M12 20s-8-4.700-8-10.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15.300 12 20 12 20Z"/><path d="M12 10v5M9.500 12.500h5"/>
+    {%- elif category == "Entertainment" %}
+    {# ticket #}
+    <path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4Z"/><path d="M15 7v2M15 11v2M15 15v2"/>
+    {%- elif category == "Shopping" %}
+    {# shopping bag #}
+    <path d="M5 8h14l-1 13H6Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>
+    {%- else %}
+    {# mixed shapes #}
+    <circle cx="7" cy="7" r="3.500"/><rect x="13.500" y="3.500" width="7" height="7" rx="1.500"/><path d="M7 13.500 10.500 20h-7Z"/><path d="M17 13.500v7M13.500 17h7"/>
+    {%- endif %}
+</svg>
+{%- endmacro %}

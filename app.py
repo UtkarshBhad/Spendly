@@ -1,11 +1,19 @@
 import os
 import re
 import sqlite3
+from decimal import ROUND_HALF_UP, Decimal
 
 from flask import Flask, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
-from database.db import create_user, get_db, get_user_by_email, init_db, seed_db
+from database.db import (
+    CATEGORIES,
+    create_user,
+    get_db,
+    get_user_by_email,
+    init_db,
+    seed_db,
+)
 
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 MIN_PASSWORD_LENGTH = 8
@@ -17,6 +25,20 @@ app.secret_key = os.environ.get("SECRET_KEY") or DEV_ONLY_SECRET_KEY
 with app.app_context():
     init_db()
     seed_db()
+
+
+@app.template_filter("inr")
+def inr(value):
+    """Format an amount as rupees with Indian digit grouping."""
+    amount = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    sign = "-" if amount < 0 else ""
+    whole, paise = f"{abs(amount):.2f}".split(".")
+    head, tail = whole[:-3], whole[-3:]
+    groups = []
+    while head:
+        groups.insert(0, head[-2:])
+        head = head[:-2]
+    return f"{sign}₹{','.join(groups + [tail])}.{paise}"
 
 
 # ------------------------------------------------------------------ #
@@ -101,14 +123,52 @@ def privacy():
     return render_template("privacy.html")
 
 
+@app.route("/profile")
+def profile():
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+
+    # Sample data only: the database is not read in this step.
+    user = {
+        "name": "Demo User",
+        "email": "demo@spendly.com",
+        "initials": "DU",
+        "member_since": "December 2026",
+    }
+    # (date, description, category, amount in INR), newest first.
+    rows = [
+        ("25 Dec", "Groceries", "Food", 1240.50),
+        ("20 Dec", "Gift wrap", "Other", 300.00),
+        ("15 Dec", "Shoes", "Shopping", 2299.00),
+        ("11 Dec", "Movie ticket", "Entertainment", 500.00),
+        ("08 Dec", "Pharmacy", "Health", 650.00),
+        ("05 Dec", "Auto fare", "Transport", 180.00),
+        ("03 Dec", "Lunch", "Food", 420.00),
+        ("01 Dec", "Electricity bill", "Bills", 1850.00),
+    ]
+    transactions = [
+        {"date": day, "description": description, "category": category, "amount": amount}
+        for day, description, category, amount in rows
+    ]
+
+    totals = dict.fromkeys(CATEGORIES, 0)
+    for transaction in transactions:
+        totals[transaction["category"]] += transaction["amount"]
+    breakdown = sorted(totals.items(), key=lambda item: item[1], reverse=True)
+
+    return render_template(
+        "profile.html",
+        user=user,
+        transactions=transactions,
+        total=sum(totals.values()),
+        top_category=breakdown[0][0],
+        breakdown=breakdown,
+    )
+
+
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/profile")
-def profile():
-    return "Profile page — coming in Step 4"
-
 
 @app.route("/expenses/add")
 def add_expense():
