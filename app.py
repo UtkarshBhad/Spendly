@@ -1,6 +1,7 @@
 import os
 import re
 import sqlite3
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from flask import Flask, redirect, render_template, request, session, url_for
@@ -9,8 +10,11 @@ from werkzeug.security import check_password_hash
 from database.db import (
     CATEGORIES,
     create_user,
+    get_category_totals,
     get_db,
+    get_recent_expenses,
     get_user_by_email,
+    get_user_by_id,
     init_db,
     seed_db,
 )
@@ -123,46 +127,79 @@ def privacy():
     return render_template("privacy.html")
 
 
+def category_totals(user_id):
+    """Return (totals, count): spend for every category, and the number of expenses."""
+    totals = dict.fromkeys(CATEGORIES, 0)
+    count = 0
+    for row in get_category_totals(user_id):
+        category = row["category"] if row["category"] in totals else "Other"
+        totals[category] += row["total"]
+        count += row["count"]
+    return totals, count
+
+
+# --- section: transactions ---
+def profile_transactions(user_id):
+    """Return the recent transactions for the profile table."""
+    return [
+        {
+            "date": date.fromisoformat(row["date"]).strftime("%d %b %Y"),
+            "description": row["description"] or "—",
+            "category": row["category"] if row["category"] in CATEGORIES else "Other",
+            "amount": row["amount"],
+        }
+        for row in get_recent_expenses(user_id)
+    ]
+# --- end section: transactions ---
+
+
+# --- section: summary ---
+def profile_summary(user_id):
+    """Return total, transaction_count and top_category."""
+    totals, count = category_totals(user_id)
+    return {
+        "total": sum(totals.values()),
+        "transaction_count": count,
+        "top_category": max(totals, key=totals.get) if count else "—",
+    }
+# --- end section: summary ---
+
+
+# --- section: breakdown ---
+def profile_breakdown(user_id):
+    """Return (category, amount) pairs for the breakdown, largest first."""
+    totals, _ = category_totals(user_id)
+    # sorted() is stable, so equal totals keep CATEGORIES order.
+    return sorted(totals.items(), key=lambda item: item[1], reverse=True)
+# --- end section: breakdown ---
+
+
 @app.route("/profile")
 def profile():
-    if not session.get("user_id"):
+    user_id = session.get("user_id")
+    if not user_id:
         return redirect(url_for("login"))
 
-    # Sample data only: the database is not read in this step.
-    user = {
-        "name": "Demo User",
-        "email": "demo@spendly.com",
-        "initials": "DU",
-        "member_since": "December 2026",
-    }
-    # (date, description, category, amount in INR), newest first.
-    rows = [
-        ("25 Dec", "Groceries", "Food", 1240.50),
-        ("20 Dec", "Gift wrap", "Other", 300.00),
-        ("15 Dec", "Shoes", "Shopping", 2299.00),
-        ("11 Dec", "Movie ticket", "Entertainment", 500.00),
-        ("08 Dec", "Pharmacy", "Health", 650.00),
-        ("05 Dec", "Auto fare", "Transport", 180.00),
-        ("03 Dec", "Lunch", "Food", 420.00),
-        ("01 Dec", "Electricity bill", "Bills", 1850.00),
-    ]
-    transactions = [
-        {"date": day, "description": description, "category": category, "amount": amount}
-        for day, description, category, amount in rows
-    ]
+    row = get_user_by_id(user_id)
+    if row is None:
+        session.clear()
+        return redirect(url_for("login"))
 
-    totals = dict.fromkeys(CATEGORIES, 0)
-    for transaction in transactions:
-        totals[transaction["category"]] += transaction["amount"]
-    breakdown = sorted(totals.items(), key=lambda item: item[1], reverse=True)
+    words = row["name"].split()
+    initials = words[0][0] + (words[-1][0] if len(words) > 1 else "")
+    user = {
+        "name": row["name"],
+        "email": row["email"],
+        "initials": initials.upper(),
+        "member_since": datetime.fromisoformat(row["created_at"]).strftime("%B %Y"),
+    }
 
     return render_template(
         "profile.html",
         user=user,
-        transactions=transactions,
-        total=sum(totals.values()),
-        top_category=breakdown[0][0],
-        breakdown=breakdown,
+        transactions=profile_transactions(user_id),
+        breakdown=profile_breakdown(user_id),
+        **profile_summary(user_id),
     )
 
 

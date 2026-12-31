@@ -26,11 +26,11 @@
         </div>
         <div class="profile-card profile-stat">
             <dt>Transactions</dt>
-            <dd>{{ transactions|length }}</dd>
+            <dd>{{ transaction_count }}</dd>
         </div>
         <div class="profile-card profile-stat">
             <dt>Top category</dt>
-            <dd>{{ top_category if transactions else "—" }}</dd>
+            <dd>{{ top_category if transaction_count else "—" }}</dd>
         </div>
     </dl>
 
